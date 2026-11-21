@@ -30,6 +30,14 @@ public class ArenaService : IArenaService
             .Include(q => q.Options)
             .ToListAsync();
 
+        // Fallback: nếu lọc theo branch mà chưa có câu nào, lấy từ toàn bộ ngân hàng câu hỏi để không bị trống
+        if (allQuestions.Count == 0 && branch.HasValue)
+        {
+            allQuestions = await _context.Questions
+                .Include(q => q.Options)
+                .ToListAsync();
+        }
+
         var random = new Random();
 
         // Lấy ngẫu nhiên 'count' câu hỏi

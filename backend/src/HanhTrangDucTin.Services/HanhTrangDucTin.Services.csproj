@@ -19,10 +19,15 @@
     <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.2.1" />
 
     <!-- Excel Import / Export -->
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
     <PackageReference Include="MiniExcel" Version="1.35.0" />
 
     <!-- Extensions -->
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0-*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>

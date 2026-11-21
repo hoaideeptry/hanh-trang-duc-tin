@@ -78,6 +78,15 @@ public class GameService : IGameService
             .Include(q => q.Options)
             .ToListAsync();
 
+        // Fallback: nếu lọc theo branch mà chưa có câu nào, lấy tất cả câu hỏi của chặng đó để không bị màn hình trống
+        if (questions.Count == 0 && branch.HasValue)
+        {
+            questions = await _context.Questions
+                .Where(q => q.StageId == stageId)
+                .Include(q => q.Options)
+                .ToListAsync();
+        }
+
         var random = new Random();
 
         return questions.Select(q =>
