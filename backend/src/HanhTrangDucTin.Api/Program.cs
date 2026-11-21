@@ -77,15 +77,18 @@ builder.Services.AddOpenApi(options =>
         };
 
         document.Components ??= new OpenApiComponents();
-        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        if (document.Components.SecuritySchemes != null)
         {
-            Name = "Authorization",
-            Type = SecuritySchemeType.Http,
-            Scheme = "bearer",
-            BearerFormat = "JWT",
-            In = ParameterLocation.Header,
-            Description = "Nhập mã JWT Token để xác thực người dùng."
-        };
+            document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+            {
+                Name = "Authorization",
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                In = ParameterLocation.Header,
+                Description = "Nhập mã JWT Token để xác thực người dùng."
+            };
+        }
 
         return Task.CompletedTask;
     });
