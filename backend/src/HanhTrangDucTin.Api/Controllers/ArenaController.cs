@@ -1,6 +1,7 @@
 using HanhTrangDucTin.Api.Extensions;
 using HanhTrangDucTin.Data.Enums;
 using HanhTrangDucTin.Services.DTOs.Arena;
+using HanhTrangDucTin.Services.DTOs.Game;
 using HanhTrangDucTin.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -26,6 +27,25 @@ public class ArenaController : ControllerBase
     {
         var questions = await _arenaService.GetArenaQuestionsAsync(branch, Math.Clamp(count, 1, 50));
         return Ok(questions);
+    }
+
+    /// <summary>
+    /// Kiểm tra đáp án câu hỏi Đấu trường (trả về Đúng/Sai, lời giải thích và đáp án đúng)
+    /// </summary>
+    [HttpPost("check-answer")]
+    [ProducesResponseType(typeof(CheckAnswerResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CheckAnswer([FromBody] CheckAnswerRequestDto request)
+    {
+        try
+        {
+            var result = await _arenaService.CheckAnswerAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     /// <summary>

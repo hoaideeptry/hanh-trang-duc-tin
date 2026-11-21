@@ -19,7 +19,7 @@ public class ArenaService : IArenaService
 
     public async Task<List<ArenaQuestionDto>> GetArenaQuestionsAsync(TnttBranch? branch, int count = 10)
     {
-        var query = _context.Questions.AsQueryable();
+        var query = _context.Questions.Where(q => q.IsActive).AsQueryable();
 
         if (branch.HasValue)
         {
@@ -30,10 +30,11 @@ public class ArenaService : IArenaService
             .Include(q => q.Options)
             .ToListAsync();
 
-        // Fallback: nếu lọc theo branch mà chưa có câu nào, lấy từ toàn bộ ngân hàng câu hỏi để không bị trống
+        // Fallback: nếu lọc theo branch mà chưa có câu nào, lấy từ toàn bộ ngân hàng câu hỏi (đang Active) để không bị trống
         if (allQuestions.Count == 0 && branch.HasValue)
         {
             allQuestions = await _context.Questions
+                .Where(q => q.IsActive)
                 .Include(q => q.Options)
                 .ToListAsync();
         }
@@ -69,6 +70,32 @@ public class ArenaService : IArenaService
                 Options = optionsList
             };
         }).ToList();
+    }
+
+    public async Task<CheckAnswerResponseDto> CheckAnswerAsync(CheckAnswerRequestDto request)
+    {
+        var question = await _context.Questions
+            .Include(q => q.Options)
+            .FirstOrDefaultAsync(q => q.Id == request.QuestionId);
+
+        if (question == null)
+        {
+            throw new KeyNotFoundException("Không tìm thấy câu hỏi yêu cầu.");
+        }
+
+        var selectedOption = question.Options.FirstOrDefault(o => o.Id == request.SelectedOptionId);
+        var correctOption = question.Options.FirstOrDefault(o => o.IsCorrect);
+
+        var isCorrect = selectedOption != null && selectedOption.IsCorrect;
+
+        return new CheckAnswerResponseDto
+        {
+            IsCorrect = isCorrect,
+            CorrectOptionId = correctOption?.Id ?? Guid.Empty,
+            Explanation = question.Explanation,
+            BibleCitation = question.BibleCitation,
+            LivingWordTip = question.LivingWordTip
+        };
     }
 
     public async Task<ArenaRecordDto> SubmitArenaRecordAsync(Guid? currentUserId, ArenaSubmitRequestDto request)

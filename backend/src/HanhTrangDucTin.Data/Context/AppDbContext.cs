@@ -120,6 +120,7 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Content).IsRequired();
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.QuestionType).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.Difficulty).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.Branch).HasConversion<string>().HasMaxLength(20);

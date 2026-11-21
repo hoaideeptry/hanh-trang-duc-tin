@@ -10,6 +10,7 @@ public class Question
     public DifficultyLevel Difficulty { get; set; } = DifficultyLevel.Easy;
     public TnttBranch? Branch { get; set; } // Ngành TNTT phù hợp
     public bool AllowShuffleOptions { get; set; } = true; // Mặc định true; false nếu có đáp án 'Tất cả đều đúng/sai'
+    public bool IsActive { get; set; } = true; // Bật / Tắt câu hỏi
     public string Explanation { get; set; } = string.Empty; // Lời giải thích ý nghĩa đức tin
     public string BibleCitation { get; set; } = string.Empty; // Dẫn chiếu Kinh Thánh (VD: Mt 13, 23)
     public string LivingWordTip { get; set; } = string.Empty; // Gợi ý Sống Lời Chúa thực hành trong tuần

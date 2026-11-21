@@ -58,6 +58,7 @@ public class AdminQuestionFilterDto
     public Guid? LessonId { get; set; }
     public TnttBranch? Branch { get; set; }
     public DifficultyLevel? Difficulty { get; set; }
+    public bool? IsActive { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
@@ -70,6 +71,7 @@ public class AdminQuestionDto
     public DifficultyLevel Difficulty { get; set; }
     public TnttBranch? Branch { get; set; }
     public bool AllowShuffleOptions { get; set; }
+    public bool IsActive { get; set; }
     public string Explanation { get; set; } = string.Empty;
     public string BibleCitation { get; set; } = string.Empty;
     public string LivingWordTip { get; set; } = string.Empty;
@@ -100,6 +102,7 @@ public class CreateOrUpdateQuestionDto
     public DifficultyLevel Difficulty { get; set; } = DifficultyLevel.Easy;
     public TnttBranch? Branch { get; set; }
     public bool AllowShuffleOptions { get; set; } = true;
+    public bool IsActive { get; set; } = true;
     public string Explanation { get; set; } = string.Empty;
     public string BibleCitation { get; set; } = string.Empty;
     public string LivingWordTip { get; set; } = string.Empty;

@@ -200,6 +200,11 @@ namespace HanhTrangDucTin.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<Guid?>("LessonId")
                         .HasColumnType("uniqueidentifier");
 

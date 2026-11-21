@@ -1,30 +1,45 @@
-import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { SoundProvider } from '@/contexts/SoundContext';
+import { Header } from '@/components/common/Header';
+import { MapPage } from '@/features/journey/MapPage';
+import { StagePlayPage } from '@/features/journey/StagePlayPage';
+import { ArenaPage } from '@/features/arena/ArenaPage';
+import { AdminPage } from '@/features/admin/AdminPage';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-100 via-sky-50 to-blue-100 flex flex-col items-center justify-center p-6 text-center">
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-8 max-w-xl shadow-2xl border-4 border-amber-300 transform transition hover:scale-105 duration-300">
-        <div className="text-6xl mb-4">🌟</div>
-        <h1 className="text-3xl font-extrabold text-blue-900 mb-2">
-          Hành Trang Đức Tin
-        </h1>
-        <p className="text-amber-800 font-semibold mb-6">
-          Hành trình học Lời Chúa & Giáo Lý cùng bé Luce (Năm Thánh 2025)
-        </p>
-        <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 text-sm text-slate-700 space-y-2 text-left">
-          <p className="font-bold text-amber-900">🧭 Giai đoạn 1:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Bản đồ hành trình mở khóa rương kho báu</li>
-            <li>Đấu trường trắc nghiệm tính điểm & âm thanh sôi động</li>
-            <li>Trang quản trị (Admin) import câu hỏi từ Excel</li>
-          </ul>
-        </div>
-        <div className="mt-6 flex justify-center gap-3">
-          <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">ASP.NET Core 10</span>
-          <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">React 19 Vite</span>
-          <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">Tailwind CSS</span>
-        </div>
-      </div>
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <SoundProvider>
+          <div className="min-h-screen flex flex-col bg-gradient-to-br from-amber-50/80 via-sky-50/50 to-amber-100/70 font-body text-slate-800">
+            {/* Thanh điều hướng Header */}
+            <Header />
+
+            {/* Nội dung chính theo Route */}
+            <main className="flex-1 pb-16">
+              <Routes>
+                <Route path="/" element={<MapPage />} />
+                <Route path="/journey" element={<Navigate to="/" replace />} />
+                <Route path="/stage/:stageId" element={<StagePlayPage />} />
+                <Route path="/arena" element={<ArenaPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </main>
+
+            {/* Footer phong cách Công giáo thân thiện */}
+            <footer className="py-6 border-t border-amber-200/80 bg-white/60 text-center text-xs font-semibold text-slate-500 space-y-1">
+              <p className="font-title text-amber-900">
+                ✨ Hành Trang Đức Tin • Cùng bé Luce Hành Hương Lời Chúa ✨
+              </p>
+              <p className="text-[11px] text-slate-400">
+                 Những Người Lữ Hành Của Hy Vọng • Giáo trình Giáo phận Xuân Lộc
+              </p>
+            </footer>
+          </div>
+        </SoundProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

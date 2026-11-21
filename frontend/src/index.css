@@ -3,7 +3,36 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply m-0 p-0 min-h-screen overflow-x-hidden;
+    @apply m-0 p-0 min-h-screen overflow-x-hidden font-body;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-title font-bold tracking-wide;
+  }
+}
+
+@layer components {
+  /* Nút bấm 3D phong cách game Chibi */
+  .btn-3d {
+    @apply rounded-2xl font-title font-bold transition-all transform active:translate-y-1 active:border-b-0 cursor-pointer select-none inline-flex items-center justify-center gap-2;
+  }
+  
+  .btn-3d-yellow {
+    @apply btn-3d bg-amber-400 hover:bg-amber-300 text-amber-950 border-b-4 border-amber-600 shadow-lg shadow-amber-500/20 active:shadow-none;
+  }
+
+  .btn-3d-blue {
+    @apply btn-3d bg-sky-500 hover:bg-sky-400 text-white border-b-4 border-sky-700 shadow-lg shadow-sky-500/20 active:shadow-none;
+  }
+
+  .btn-3d-green {
+    @apply btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-b-4 border-emerald-700 shadow-lg shadow-emerald-500/20 active:shadow-none;
+  }
+
+  .btn-3d-white {
+    @apply btn-3d bg-white hover:bg-slate-50 text-slate-700 border-b-4 border-slate-300 shadow-md active:shadow-none;
   }
 }

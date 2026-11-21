@@ -67,7 +67,7 @@ public class GameService : IGameService
     public async Task<List<StageQuestionDto>> GetStageQuestionsAsync(Guid stageId, TnttBranch? branch)
     {
         var query = _context.Questions
-            .Where(q => q.StageId == stageId);
+            .Where(q => q.StageId == stageId && q.IsActive);
 
         if (branch.HasValue)
         {
@@ -78,11 +78,11 @@ public class GameService : IGameService
             .Include(q => q.Options)
             .ToListAsync();
 
-        // Fallback: nếu lọc theo branch mà chưa có câu nào, lấy tất cả câu hỏi của chặng đó để không bị màn hình trống
+        // Fallback: nếu lọc theo branch mà chưa có câu nào, lấy tất cả câu hỏi của chặng đó (đang Active) để không bị màn hình trống
         if (questions.Count == 0 && branch.HasValue)
         {
             questions = await _context.Questions
-                .Where(q => q.StageId == stageId)
+                .Where(q => q.StageId == stageId && q.IsActive)
                 .Include(q => q.Options)
                 .ToListAsync();
         }

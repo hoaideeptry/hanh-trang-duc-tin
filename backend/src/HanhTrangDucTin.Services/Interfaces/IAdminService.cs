@@ -14,6 +14,7 @@ public interface IAdminService
     Task<AdminQuestionDto> UpdateQuestionAsync(Guid id, CreateOrUpdateQuestionDto dto);
     Task<bool> DeleteQuestionAsync(Guid id);
     Task<bool> ToggleShuffleOptionsAsync(Guid id, bool allowShuffle);
+    Task<bool> ToggleActiveAsync(Guid id, bool isActive);
 
     // Journeys & Stages Management
     Task<Guid> CreateJourneyAsync(CreateOrUpdateJourneyDto dto);

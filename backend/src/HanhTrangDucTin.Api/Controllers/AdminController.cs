@@ -123,6 +123,22 @@ public class AdminController : ControllerBase
     }
 
     /// <summary>
+    /// Bật/tắt trạng thái hiển thị (IsActive) cho câu hỏi
+    /// </summary>
+    [HttpPatch("questions/{id:guid}/toggle-active")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ToggleActive(Guid id, [FromBody] bool isActive)
+    {
+        var success = await _adminService.ToggleActiveAsync(id, isActive);
+        if (!success)
+        {
+            return NotFound(new { message = "Không tìm thấy câu hỏi để cập nhật." });
+        }
+        return Ok(new { success = true, isActive });
+    }
+
+    /// <summary>
     /// Tải về file Excel mẫu (.xlsx) để soạn câu hỏi hàng loạt
     /// </summary>
     [HttpGet("questions/template")]

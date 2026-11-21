@@ -55,10 +55,10 @@ public class AdminService : IAdminService
 
         var branches = new List<EnumItemDto>
         {
-            new() { Name = "AuNhi", Value = "AuNhi", Description = "Ấu Nhi (6-9 tuổi - Khăn Vàng)" },
-            new() { Name = "ThieuNhi", Value = "ThieuNhi", Description = "Thiếu Nhi (10-12 tuổi - Khăn Xanh Biển)" },
-            new() { Name = "NghiaSi", Value = "NghiaSi", Description = "Nghĩa Sĩ (13-15 tuổi - Khăn Vàng Viền Đỏ)" },
-            new() { Name = "HiepSi", Value = "HiepSi", Description = "Hiệp Sĩ (16-18 tuổi - Khăn Nâu)" }
+            new() { Name = "AuNhi", Value = "AuNhi", Description = "Khối Xưng Tội (6-9 tuổi)" },
+            new() { Name = "ThieuNhi", Value = "ThieuNhi", Description = "Khối Thêm Sức (10-12 tuổi)" },
+            new() { Name = "NghiaSi", Value = "NghiaSi", Description = "Khối Sống Đạo (13-15 tuổi)" },
+            new() { Name = "HiepSi", Value = "HiepSi", Description = "Khối Vào Đời (16-18 tuổi)" }
         };
 
         var difficulties = new List<EnumItemDto>
@@ -135,6 +135,12 @@ public class AdminService : IAdminService
             query = query.Where(q => q.Difficulty == filter.Difficulty.Value);
         }
 
+        // 5. Filter theo trạng thái hoạt động (IsActive)
+        if (filter.IsActive.HasValue)
+        {
+            query = query.Where(q => q.IsActive == filter.IsActive.Value);
+        }
+
         var totalCount = await query.CountAsync();
 
         var page = Math.Max(1, filter.Page);
@@ -152,6 +158,7 @@ public class AdminService : IAdminService
                 Difficulty = q.Difficulty,
                 Branch = q.Branch,
                 AllowShuffleOptions = q.AllowShuffleOptions,
+                IsActive = q.IsActive,
                 Explanation = q.Explanation,
                 BibleCitation = q.BibleCitation,
                 LivingWordTip = q.LivingWordTip,
@@ -205,6 +212,7 @@ public class AdminService : IAdminService
             Difficulty = q.Difficulty,
             Branch = q.Branch,
             AllowShuffleOptions = q.AllowShuffleOptions,
+            IsActive = q.IsActive,
             Explanation = q.Explanation,
             BibleCitation = q.BibleCitation,
             LivingWordTip = q.LivingWordTip,
@@ -237,6 +245,7 @@ public class AdminService : IAdminService
             Difficulty = dto.Difficulty,
             Branch = dto.Branch,
             AllowShuffleOptions = dto.AllowShuffleOptions,
+            IsActive = dto.IsActive,
             Explanation = dto.Explanation.Trim(),
             BibleCitation = dto.BibleCitation.Trim(),
             LivingWordTip = dto.LivingWordTip.Trim(),
@@ -279,6 +288,7 @@ public class AdminService : IAdminService
         question.Difficulty = dto.Difficulty;
         question.Branch = dto.Branch;
         question.AllowShuffleOptions = dto.AllowShuffleOptions;
+        question.IsActive = dto.IsActive;
         question.Explanation = dto.Explanation.Trim();
         question.BibleCitation = dto.BibleCitation.Trim();
         question.LivingWordTip = dto.LivingWordTip.Trim();
@@ -319,6 +329,16 @@ public class AdminService : IAdminService
         if (question == null) return false;
 
         question.AllowShuffleOptions = allowShuffle;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> ToggleActiveAsync(Guid id, bool isActive)
+    {
+        var question = await _context.Questions.FindAsync(id);
+        if (question == null) return false;
+
+        question.IsActive = isActive;
         await _context.SaveChangesAsync();
         return true;
     }
@@ -528,9 +548,18 @@ public class AdminService : IAdminService
                 // Parse Branch
                 TnttBranch? branch = null;
                 var branchStr = row.Cell(3).Value.ToString()?.Trim();
-                if (!string.IsNullOrWhiteSpace(branchStr) && Enum.TryParse<TnttBranch>(branchStr, true, out var bVal))
+                if (!string.IsNullOrWhiteSpace(branchStr))
                 {
-                    branch = bVal;
+                    if (branchStr.Equals("XungToi", StringComparison.OrdinalIgnoreCase) || branchStr == "0")
+                        branch = TnttBranch.AuNhi;
+                    else if (branchStr.Equals("ThemSuc", StringComparison.OrdinalIgnoreCase) || branchStr == "1")
+                        branch = TnttBranch.ThieuNhi;
+                    else if (branchStr.Equals("SongDao", StringComparison.OrdinalIgnoreCase) || branchStr == "2")
+                        branch = TnttBranch.NghiaSi;
+                    else if (branchStr.Equals("VaoDoi", StringComparison.OrdinalIgnoreCase) || branchStr == "3")
+                        branch = TnttBranch.HiepSi;
+                    else if (Enum.TryParse<TnttBranch>(branchStr, true, out var bVal))
+                        branch = bVal;
                 }
 
                 // Parse QuestionType
