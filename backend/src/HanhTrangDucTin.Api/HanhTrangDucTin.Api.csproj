@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1901;NU1902;NU1903;NU1904</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HanhTrangDucTin.Services\HanhTrangDucTin.Services.csproj" />
+    <ProjectReference Include="..\HanhTrangDucTin.Data\HanhTrangDucTin.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- OpenAPI & Interactive API Documentation with Scalar -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0-*" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.0.*" />
+
+    <!-- JWT Authentication Bearer -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0-*" />
+
+    <!-- EF Core Design for Migrations runner -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0-*">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

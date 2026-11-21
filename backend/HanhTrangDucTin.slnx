@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HanhTrangDucTin.Api/HanhTrangDucTin.Api.csproj" />
+    <Project Path="src/HanhTrangDucTin.Data/HanhTrangDucTin.Data.csproj" />
+    <Project Path="src/HanhTrangDucTin.Services/HanhTrangDucTin.Services.csproj" />
+  </Folder>
+</Solution>
