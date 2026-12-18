@@ -8,18 +8,16 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext context)
     {
-        // 1. Kiểm tra nếu đã có dữ liệu thì không seed lại
-        if (await context.Users.AnyAsync())
+        // 1. Seed tài khoản, khối lớp, hành trình & câu hỏi dụ ngôn nếu chưa có user
+        if (!await context.Users.AnyAsync())
         {
-            return;
-        }
 
         // 2. Tạo tài khoản mẫu
         var adminUser = new User
         {
             Id = Guid.NewGuid(),
             Username = "admin",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@2025"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
             SaintName = "Phêrô",
             FullName = "Quản Trị Viên Giáo Xứ",
             Role = UserRole.Admin,
@@ -456,6 +454,273 @@ public static class DbSeeder
 
         await context.Questions.AddRangeAsync(questions);
         await context.SaveChangesAsync();
+        }
+
+        // 6. Seed Bài học Giáo lý Giáo phận Xuân Lộc & Câu hỏi Giáo lý mẫu (nếu bảng Lessons đang trống)
+        if (!await context.Lessons.AnyAsync())
+        {
+            await SeedCatechismLessonsAndQuestionsAsync(context);
+        }
+
+        // 7. Đảm bảo Khối Xưng Tội 1 có đầy đủ 38 bài sách "Đến Bàn Tiệc Thánh" (Bài mở đầu + Bài 01-37)
+        await EnsureXungToi38LessonsAsync(context);
+    }
+
+    private static async Task SeedCatechismLessonsAndQuestionsAsync(AppDbContext context)
+    {
+        var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Role == UserRole.Admin)
+                        ?? await context.Users.FirstOrDefaultAsync();
+        if (adminUser == null) return;
+
+        var grades = await context.Grades.OrderBy(g => g.OrderIndex).ToListAsync();
+        var khaiTam = grades.FirstOrDefault(g => g.Name.Contains("Khai Tâm"));
+        var xungToi1 = grades.FirstOrDefault(g => g.Name.Contains("Xưng Tội 1"));
+        var themSuc1 = grades.FirstOrDefault(g => g.Name.Contains("Thêm Sức 1"));
+        var songDao1 = grades.FirstOrDefault(g => g.Name.Contains("Sống Đạo 1"));
+
+        var lessons = new List<Lesson>();
+        var catechismQuestions = new List<Question>();
+
+        if (khaiTam != null)
+        {
+            var kt1 = new Lesson { Id = Guid.NewGuid(), GradeId = khaiTam.Id, LessonNumber = 1, Title = "Bài 1: Thiên Chúa tạo dựng muôn loài", SummaryContent = "Thiên Chúa là Đấng tạo dựng trời đất và muôn vật từ hư không vì yêu thương con người." };
+            var kt2 = new Lesson { Id = Guid.NewGuid(), GradeId = khaiTam.Id, LessonNumber = 2, Title = "Bài 2: Làm dấu Thánh Giá và Cầu nguyện", SummaryContent = "Dấu Thánh Giá là lời tuyên xưng đức tin vào Thiên Chúa Ba Ngôi: Cha, Con và Thánh Thần." };
+            var kt3 = new Lesson { Id = Guid.NewGuid(), GradeId = khaiTam.Id, LessonNumber = 3, Title = "Bài 3: Thiên Chúa là Cha yêu thương", SummaryContent = "Thiên Chúa là Cha trên trời luôn yêu thương, chăm sóc và gìn giữ chúng ta." };
+            lessons.AddRange(new[] { kt1, kt2, kt3 });
+
+            catechismQuestions.Add(CreateLessonQuestion(kt1.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Ai là Đấng tạo dựng trời đất và muôn loài?", "St 1, 1",
+                "Thiên Chúa là Đấng toàn năng đã tạo dựng trời đất và muôn vật hữu hình cũng như vô hình.",
+                "Biết tạ ơn Chúa và bảo vệ cây xanh, thiên nhiên xung quanh em.",
+                new[] { ("Thiên Chúa", true), ("Các thiên thần", false), ("Con người", false), ("Tự nhiên mà có", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(kt2.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Khi làm dấu Thánh Giá, chúng ta tuyên xưng mầu nhiệm nào?", "Mt 28, 19",
+                "Khi làm dấu Thánh Giá, ta đọc: Nhân danh Cha và Con và Thánh Thần, tuyên xưng Một Chúa Ba Ngôi.",
+                "Làm dấu Thánh Giá thật chậm rãi, trang nghiêm trước khi cầu nguyện và ăn cơm.",
+                new[] { ("Mầu nhiệm Một Chúa Ba Ngôi", true), ("Mầu nhiệm Các Thánh Thông Công", false), ("Mầu nhiệm Sống Lại", false), ("Mầu nhiệm Truyền Tin", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(kt3.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Kinh nào Chúa Giê-su đã trực tiếp dạy các môn đệ để thưa chuyện với Chúa Cha?", "Mt 6, 9-13",
+                "Chúa Giê-su đã dạy các môn đệ Kinh Lạy Cha để gọi Thiên Chúa là Cha.",
+                "Đọc Kinh Lạy Cha sốt sắng mỗi sáng thức dậy và tối trước khi đi ngủ.",
+                new[] { ("Kinh Lạy Cha", true), ("Kinh Kính Mừng", false), ("Kinh Sáng Danh", false), ("Kinh Tin Kính", false) }));
+        }
+
+        if (xungToi1 != null)
+        {
+            var xt1 = new Lesson { Id = Guid.NewGuid(), GradeId = xungToi1.Id, LessonNumber = 1, Title = "Bài 1: Bí tích Rửa Tội", SummaryContent = "Bí tích Rửa Tội tẩy sạch tội nguyên tổ, làm ta trở nên con cái Thiên Chúa và chi thể Hội Thánh." };
+            var xt2 = new Lesson { Id = Guid.NewGuid(), GradeId = xungToi1.Id, LessonNumber = 2, Title = "Bài 2: Tội lỗi và Lòng thương xót Chúa", SummaryContent = "Tội lỗi làm mất lòng Chúa, nhưng Thiên Chúa luôn giàu lòng thương xót và chờ đợi ta ăn năn trở về." };
+            var xt3 = new Lesson { Id = Guid.NewGuid(), GradeId = xungToi1.Id, LessonNumber = 3, Title = "Bài 3: Bí tích Hòa Giải (Xưng Tội)", SummaryContent = "Chúa Giê-su lập Bí tích Hòa Giải để tha thứ các tội ta đã phạm sau khi Rửa Tội." };
+            var xt4 = new Lesson { Id = Guid.NewGuid(), GradeId = xungToi1.Id, LessonNumber = 4, Title = "Bài 4: Bí tích Thánh Thể - Bánh Hằng Sống", SummaryContent = "Bí tích Thánh Thể là chính Mình và Máu Chúa Giê-su dưới hình bánh và rượu." };
+            lessons.AddRange(new[] { xt1, xt2, xt3, xt4 });
+
+            catechismQuestions.Add(CreateLessonQuestion(xt1.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Bí tích nào là cửa ngõ mở đường cho các Bí tích khác và làm ta thành con Thiên Chúa?", "Ga 3, 5",
+                "Bí tích Rửa Tội là bí tích đầu tiên, xóa tội nguyên tổ và đưa ta gia nhập Hội Thánh.",
+                "Nhớ ngày Rửa Tội của mình và cầu nguyện cho cha mẹ đỡ đầu.",
+                new[] { ("Bí tích Rửa Tội", true), ("Bí tích Thêm Sức", false), ("Bí tích Thánh Thể", false), ("Bí tích Xức Dầu", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(xt2.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Để phạm một tội trọng, cần hội đủ mấy điều kiện?", "1 Ga 5, 16-17",
+                "Tội trọng đòi hỏi đủ 3 điều kiện: Điều luật buộc nặng, hiểu biết rõ ràng và hoàn toàn ưng thuận.",
+                "Luôn tránh xa dịp tội và giữ tâm hồn ngay thẳng.",
+                new[] { ("3 điều kiện: Việc nặng, biết rõ và cố tình ưng theo", true), ("Chỉ cần 1 điều kiện là đủ", false), ("2 điều kiện", false), ("4 điều kiện", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(xt3.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Khi đi xưng tội, việc nào là quan trọng nhất để được Chúa tha thứ?", "Lc 15, 18-20",
+                "Lòng ăn năn dốc lòng chừa thật sự là tâm tình cốt lõi giúp ta lãnh nhận ơn tha thứ.",
+                "Xét mình kỹ càng và thành tâm ăn năn trước khi vào tòa giải tội.",
+                new[] { ("Thật lòng ăn năn thống hối và dốc lòng chừa", true), ("Chỉ cần đọc thuộc kinh", false), ("Đi xưng cùng lúc với bạn", false), ("Không cần nói rõ tội", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(xt4.Id, adminUser.Id, TnttBranch.AuNhi,
+                "Trong Bí tích Thánh Thể, bánh và rượu trở nên gì sau lời truyền phép?", "Lc 22, 19-20",
+                "Nhờ quyền năng Chúa Thánh Thần và lời truyền phép của linh mục, bánh và rượu trở nên Mình và Máu Chúa Ki-tô.",
+                "Giữ thinh lặng, chắp tay trang nghiêm và dọn lòng sạch sẽ trước khi rước lễ.",
+                new[] { ("Mình và Máu thật của Chúa Giê-su Ki-tô", true), ("Chỉ là biểu tượng kỷ niệm", false), ("Bánh thơm đặc biệt", false), ("Nước phép thánh hóa", false) }));
+        }
+
+        if (themSuc1 != null)
+        {
+            var ts1 = new Lesson { Id = Guid.NewGuid(), GradeId = themSuc1.Id, LessonNumber = 1, Title = "Bài 1: Chúa Thánh Thần - Ngôi Ba Thiên Chúa", SummaryContent = "Chúa Thánh Thần là Thiên Chúa Ngôi Ba, Đấng thánh hóa, soi sáng và ban sức mạnh cho Hội Thánh." };
+            var ts2 = new Lesson { Id = Guid.NewGuid(), GradeId = themSuc1.Id, LessonNumber = 2, Title = "Bài 2: Bảy ơn Chúa Thánh Thần", SummaryContent = "Bảy ơn Chúa Thánh Thần gồm: Khôn ngoan, Hiểu biết, Lo liệu, Sức mạnh, Thông minh, Đạo đức và Kính sợ Thiên Chúa." };
+            var ts3 = new Lesson { Id = Guid.NewGuid(), GradeId = themSuc1.Id, LessonNumber = 3, Title = "Bài 3: Bí tích Thêm Sức", SummaryContent = "Bí tích Thêm Sức ban tràn đầy Chúa Thánh Thần để ta mạnh dạn làm chứng cho Chúa." };
+            lessons.AddRange(new[] { ts1, ts2, ts3 });
+
+            catechismQuestions.Add(CreateLessonQuestion(ts1.Id, adminUser.Id, TnttBranch.ThieuNhi,
+                "Chúa Thánh Thần hiện xuống trên các Tông đồ vào ngày lễ nào?", "Cv 2, 1-4",
+                "Vào ngày lễ Ngũ Tuần (50 ngày sau lễ Phục Sinh), Chúa Thánh Thần hiện xuống dưới hình lưỡi lửa.",
+                "Cầu xin Chúa Thánh Thần soi sáng trước mỗi giờ học Giáo lý và học văn hóa.",
+                new[] { ("Lễ Ngũ Tuần (Lễ Chúa Thánh Thần Hiện Xuống)", true), ("Lễ Giáng Sinh", false), ("Lễ Hiển Linh", false), ("Lễ Thăng Thiên", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(ts2.Id, adminUser.Id, TnttBranch.ThieuNhi,
+                "Có bao nhiêu ơn Chúa Thánh Thần được ban khi lãnh Bí tích Thêm Sức?", "Is 11, 2",
+                "Có 7 ơn Chúa Thánh Thần: Khôn ngoan, Hiểu biết, Lo liệu, Sức mạnh, Thông minh, Đạo đức và Kính sợ Thiên Chúa.",
+                "Thực hành ơn Sức Mạnh bằng cách dám làm điều đúng dù bị bạn bè trêu chọc.",
+                new[] { ("7 ơn", true), ("5 ơn", false), ("10 ơn", false), ("12 ơn", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(ts3.Id, adminUser.Id, TnttBranch.ThieuNhi,
+                "Ai là thừa tác viên thông thường ban Bí tích Thêm Sức?", "Cv 8, 14-17",
+                "Đức Giám Mục là thừa tác viên thông thường ban Bí tích Thêm Sức qua việc đặt tay và xức dầu Thánh.",
+                "Cầu nguyện cho Đức Giám Mục giáo phận Xuân Lộc và các linh mục.",
+                new[] { ("Đức Giám Mục", true), ("Thầy Phó tế", false), ("Giáo lý viên", false), ("Cha mẹ đỡ đầu", false) }));
+        }
+
+        if (songDao1 != null)
+        {
+            var sd1 = new Lesson { Id = Guid.NewGuid(), GradeId = songDao1.Id, LessonNumber = 1, Title = "Bài 1: Mười Điều Răn Đức Chúa Trời", SummaryContent = "Mười Điều Răn là con đường tự do và yêu thương dẫn đến hạnh phúc đời đời." };
+            var sd2 = new Lesson { Id = Guid.NewGuid(), GradeId = songDao1.Id, LessonNumber = 2, Title = "Bài 2: Tám Mối Phúc Thật", SummaryContent = "Tám Mối Phúc là hiến chương Nước Trời Chúa Giê-su công bố trên núi." };
+            lessons.AddRange(new[] { sd1, sd2 });
+
+            catechismQuestions.Add(CreateLessonQuestion(sd1.Id, adminUser.Id, TnttBranch.NghiaSi,
+                "Ba điều răn đầu tiên trong Mười Điều Răn nói về bổn phận nào?", "Đnl 6, 5",
+                "Ba điều răn đầu dạy ta bổn phận kính mến Thiên Chúa trên hết mọi sự.",
+                "Dành ngày Chúa Nhật trọn vẹn cho Chúa và gia đình.",
+                new[] { ("Bổn phận kính mến Thiên Chúa", true), ("Bổn phận yêu thương tha nhân", false), ("Bổn phận giữ gìn tài sản", false), ("Bổn phận học hành", false) }));
+
+            catechismQuestions.Add(CreateLessonQuestion(sd2.Id, adminUser.Id, TnttBranch.NghiaSi,
+                "Trong Tám Mối Phúc Thật, ai sẽ được gọi là con Thiên Chúa?", "Mt 5, 9",
+                "Chúa Giê-su phán: 'Phúc thay ai xây dựng hòa bình, vì họ sẽ được gọi là con Thiên Chúa'.",
+                "Chủ động làm hòa khi có xích mích với bạn bè hoặc anh chị em trong nhà.",
+                new[] { ("Ai xây dựng hòa bình", true), ("Ai giàu có", false), ("Ai quyền lực", false), ("Ai nói nhiều", false) }));
+        }
+
+        if (lessons.Any())
+        {
+            await context.Lessons.AddRangeAsync(lessons);
+            await context.Questions.AddRangeAsync(catechismQuestions);
+            await context.SaveChangesAsync();
+        }
+    }
+
+    private static Question CreateLessonQuestion(
+        Guid lessonId,
+        Guid createdByUserId,
+        TnttBranch branch,
+        string content,
+        string bibleCitation,
+        string explanation,
+        string livingWordTip,
+        (string Text, bool IsCorrect)[] options)
+    {
+        var question = new Question
+        {
+            Id = Guid.NewGuid(),
+            LessonId = lessonId,
+            CreatedByUserId = createdByUserId,
+            Branch = branch,
+            Content = content,
+            QuestionType = QuestionType.MultipleChoice,
+            Difficulty = DifficultyLevel.Easy,
+            AllowShuffleOptions = true,
+            IsActive = true,
+            BibleCitation = bibleCitation,
+            Explanation = explanation,
+            LivingWordTip = livingWordTip,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        foreach (var opt in options)
+        {
+            question.Options.Add(new QuestionOption
+            {
+                Id = Guid.NewGuid(),
+                QuestionId = question.Id,
+                OptionText = opt.Text,
+                IsCorrect = opt.IsCorrect
+            });
+        }
+
+        return question;
+    }
+
+    private static async Task EnsureXungToi38LessonsAsync(AppDbContext context)
+    {
+        var xungToi1 = await context.Grades
+            .FirstOrDefaultAsync(g => g.Name.Contains("Xưng Tội 1"))
+            ?? await context.Grades.FirstOrDefaultAsync(g => g.Name.Contains("Xưng Tội"));
+
+        if (xungToi1 == null) return;
+
+        var bookLessons = new (int Number, string Title)[]
+        {
+            (0, "Bài mở đầu: Em học giáo lý"),
+            (1, "Bài 01: Thiên Chúa tạo dựng trời và đất"),
+            (2, "Bài 02: Thiên Chúa tạo dựng con người"),
+            (3, "Bài 03: Sự sa ngã"),
+            (4, "Bài 04: Tôi tin kính Đức Giêsu Kitô Con Một Thiên Chúa"),
+            (5, "Bài 05: Cuộc khổ nạn của Chúa Giêsu"),
+            (6, "Bài 06: Chúa Giêsu sống lại và lên trời"),
+            (7, "Bài 07: Tôi tin kính Đức Chúa Thánh Thần"),
+            (8, "Bài 08: Thiên Chúa là Cha và Con và Thánh Thần"),
+            (9, "Bài 09: Tôi tin có Hội Thánh Công Giáo"),
+            (10, "Bài 10: Tổ chức Hội Thánh"),
+            (11, "Bài 11: Đức Maria: Mẹ Đức Kitô, Mẹ Hội Thánh"),
+            (12, "Bài 12: \"Tôi tin phép tha tội\""),
+            (13, "Bài 13: \"Tôi tin xác loài người ngày sau sống lại\""),
+            (14, "Bài 14: \"Tôi tin hằng sống vậy\""),
+            (15, "Bài 15: Con người, hình ảnh Thiên Chúa"),
+            (16, "Bài 16: Lương tâm"),
+            (17, "Bài 17: Nhân đức"),
+            (18, "Bài 18: Tội lỗi"),
+            (19, "Bài 19: Ơn Chúa"),
+            (20, "Bài 20: Điều răn thứ nhất: Thờ phượng và kính mến Thiên Chúa"),
+            (21, "Bài 21: Điều răn thứ hai: Tôn kính Danh Thiên Chúa"),
+            (22, "Bài 22: Điều răn thứ ba: Thánh hóa Chúa nhật"),
+            (23, "Bài 23: Điều răn thứ bốn: Thảo kính cha mẹ"),
+            (24, "Bài 24: Điều răn thứ năm: Tôn trọng sự sống"),
+            (25, "Bài 25: Điều răn thứ sáu và thứ chín: Sống trong sạch"),
+            (26, "Bài 26: Điều răn thứ bảy: Giữ sự công bằng"),
+            (27, "Bài 27: Điều răn thứ tám: Tôn trọng sự thật"),
+            (28, "Bài 28: Điều răn thứ mười: Không tham lam của người"),
+            (29, "Bài 29: Phụng vụ"),
+            (30, "Bài 30: Bí tích Rửa tội"),
+            (31, "Bài 31: Bí tích Thống hối"),
+            (32, "Bài 32: Lãnh nhận Bí tích Thống hối"),
+            (33, "Bài 33: Bí tích Thánh Thể"),
+            (34, "Bài 34: Thánh lễ"),
+            (35, "Bài 35: Rước lễ"),
+            (36, "Bài 36: Kinh Lạy Cha"),
+            (37, "Bài 37: Kinh Lạy Cha, bảy lời cầu xin")
+        };
+
+        var existing = await context.Lessons
+            .Where(l => l.GradeId == xungToi1.Id)
+            .ToListAsync();
+
+        var existingByNum = existing
+            .GroupBy(l => l.LessonNumber)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var changed = false;
+        foreach (var (num, title) in bookLessons)
+        {
+            if (existingByNum.TryGetValue(num, out var found))
+            {
+                if (found.Title != title)
+                {
+                    found.Title = title;
+                    changed = true;
+                }
+            }
+            else
+            {
+                await context.Lessons.AddAsync(new Lesson
+                {
+                    Id = Guid.NewGuid(),
+                    GradeId = xungToi1.Id,
+                    LessonNumber = num,
+                    Title = title,
+                    SummaryContent = string.Empty
+                });
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await context.SaveChangesAsync();
+        }
     }
 
     private static Question CreateQuestion(

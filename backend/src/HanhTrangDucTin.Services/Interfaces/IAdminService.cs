@@ -25,6 +25,13 @@ public interface IAdminService
     Task<bool> UpdateStageAsync(Guid id, CreateOrUpdateStageDto dto);
     Task<bool> DeleteStageAsync(Guid id);
 
+    // Lessons Management
+    Task<MetadataLessonDto> CreateLessonAsync(CreateOrUpdateLessonDto dto);
+    Task<bool> UpdateLessonAsync(Guid id, CreateOrUpdateLessonDto dto);
+    Task<bool> DeleteLessonAsync(Guid id);
+    byte[] GenerateLessonExcelTemplate();
+    Task<ExcelImportResultDto> ImportLessonsFromExcelAsync(Guid gradeId, IFormFile file);
+
     // Excel Import / Export using ClosedXML
     byte[] GenerateQuestionExcelTemplate();
     Task<ExcelImportResultDto> ImportQuestionsFromExcelAsync(IFormFile file, Guid createdByUserId);

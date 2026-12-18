@@ -146,7 +146,7 @@ export function StagePlayPage() {
       {/* Thanh Header nhỏ & nút quay lại */}
       <div className="flex items-center justify-between">
         <Link
-          to="/"
+          to="/journey"
           onClick={playClick}
           className="inline-flex items-center gap-1.5 text-xs font-title font-bold text-slate-600 hover:text-blue-900 bg-white px-3.5 py-2 rounded-2xl border border-slate-200 shadow-sm transition"
         >
@@ -173,7 +173,7 @@ export function StagePlayPage() {
       {loadError && (
         <div className="p-8 bg-rose-50 border-2 border-rose-300 rounded-3xl text-center space-y-3">
           <p className="text-rose-800 font-bold text-sm">⚠️ {loadError}</p>
-          <Link to="/" className="inline-block py-2 px-5 btn-3d-yellow text-xs font-bold">
+          <Link to="/journey" className="inline-block py-2 px-5 btn-3d-yellow text-xs font-bold">
             Về Bản đồ Hành trình
           </Link>
         </div>

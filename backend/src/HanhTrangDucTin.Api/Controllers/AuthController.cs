@@ -89,4 +89,46 @@ public class AuthController : ControllerBase
             Branch = user.Branch
         });
     }
+
+    /// <summary>
+    /// Cập nhật thông tin cá nhân (Tên Thánh, Họ và tên, Khối Giáo Lý)
+    /// </summary>
+    [HttpPut("profile")]
+    [Authorize]
+    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDto request)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null)
+        {
+            return NotFound(new { message = "Không tìm thấy người dùng." });
+        }
+
+        user.SaintName = request.SaintName?.Trim() ?? string.Empty;
+        user.FullName = request.FullName.Trim();
+        if (request.Branch.HasValue)
+        {
+            user.Branch = request.Branch.Value;
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new UserDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            SaintName = user.SaintName,
+            FullName = user.FullName,
+            Role = user.Role,
+            Branch = user.Branch
+        });
+    }
 }

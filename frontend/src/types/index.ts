@@ -228,3 +228,106 @@ export interface ExcelImportResult {
   failedCount: number;
   errors: string[];
 }
+
+// --- Classroom Quiz (Quiz Tiết Học) ---
+export type QuizContentType = 'Catechism' | 'Parable';
+
+export interface QuizFilterRequest {
+  quizType: QuizContentType;
+  gradeId?: string;
+  lessonIds?: string[];
+  stageIds?: string[];
+}
+
+export interface CreateQuizSessionRequest extends QuizFilterRequest {
+  title?: string;
+  requestedCount: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  showAnswerImmediately: boolean;
+  timePerQuestionSeconds: number;
+}
+
+export interface CreateQuizSessionResponse {
+  sessionId: string;
+  roomCode: string;
+  title: string;
+  quizType: string;
+  requestedCount: number;
+  actualCount: number;
+  timePerQuestionSeconds: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  showAnswerImmediately: boolean;
+  warningMessage?: string | null;
+}
+
+export interface QuizSessionDetail {
+  sessionId: string;
+  roomCode: string;
+  title: string;
+  quizType: string;
+  timePerQuestionSeconds: number;
+  showAnswerImmediately: boolean;
+  totalQuestions: number;
+  questions: StageQuestion[];
+}
+
+export interface SubmitQuizResultRequest {
+  playerName: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+}
+
+export interface QuizParticipantResult {
+  id: string;
+  playerName: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  completedAt: string;
+}
+
+export interface QuizSessionSummary {
+  id: string;
+  roomCode: string;
+  title: string;
+  quizType: string;
+  questionCount: number;
+  timePerQuestionSeconds: number;
+  showAnswerImmediately: boolean;
+  isActive: boolean;
+  createdAt: string;
+  participantCount: number;
+}
+
+export interface DashboardActivity {
+  title: string;
+  subtitle: string;
+  type: string;
+  timestamp: string;
+}
+
+export interface AdminDashboard {
+  activeStudentsThisWeek: number;
+  activeGlvThisWeek: number;
+  totalStudents: number;
+  totalGlv: number;
+  totalQuestions: number;
+  activeQuestions: number;
+  totalQuizSessions: number;
+  quizPlaysThisWeek: number;
+  arenaPlaysThisWeek: number;
+  recentActivities: DashboardActivity[];
+}
+
+export interface AdminUserListItem {
+  id: string;
+  username: string;
+  saintName: string;
+  fullName: string;
+  role: number;
+  branch?: TnttBranch | number | null;
+  createdAt: string;
+}

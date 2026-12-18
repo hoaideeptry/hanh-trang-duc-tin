@@ -47,3 +47,13 @@ public class AuthResponseDto
     public DateTime ExpiresAt { get; set; }
     public UserDto User { get; set; } = null!;
 }
+
+public class UpdateProfileRequestDto
+{
+    public string SaintName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Họ và tên không được để trống")]
+    public string FullName { get; set; } = string.Empty;
+
+    public TnttBranch? Branch { get; set; }
+}

@@ -18,7 +18,19 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Sparkles,
+  BookOpen,
+  ClipboardList,
+  Menu,
+  Users,
+  LayoutDashboard,
 } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
+import { QuizConfigurator } from './QuizConfigurator';
+import { LessonManager } from './LessonManager';
+import { QuizSessionManager } from './QuizSessionManager';
+import { DashboardTab } from './DashboardTab';
+import { UserManagerTab } from './UserManagerTab';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSound } from '@/contexts/SoundContext';
 import { adminApi } from '@/services/api';
@@ -43,6 +55,13 @@ export function AdminPage() {
   if (!isAdminOrGLV) {
     return <Navigate to="/" replace />;
   }
+
+  // Tab Quản trị: Dashboard | Bộ câu hỏi | Tạo Quiz tiết học | Quản lý phòng Quiz | Quản lý Bài học | Quản lý Tài khoản
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'questions' | 'quiz' | 'sessions' | 'lessons' | 'users'>('dashboard');
+
+  // Dark Mode toàn hệ thống & Mobile Sidebar
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { isDark } = useTheme();
 
   // Siêu dữ liệu danh mục
   const [metadata, setMetadata] = useState<AdminMetadata | null>(null);
@@ -91,15 +110,16 @@ export function AdminPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   // Tải Metadata một lần khi mở trang
-  useEffect(() => {
-    async function loadMeta() {
-      try {
-        const data = await adminApi.getMetadata();
-        setMetadata(data);
-      } catch (err) {
-        console.error('Lỗi tải metadata:', err);
-      }
+  const loadMeta = async () => {
+    try {
+      const data = await adminApi.getMetadata();
+      setMetadata(data);
+    } catch (err) {
+      console.error('Lỗi tải metadata:', err);
     }
+  };
+
+  useEffect(() => {
     loadMeta();
   }, []);
 
@@ -319,33 +339,209 @@ export function AdminPage() {
     }
   };
 
+  const sidebarItems = [
+    {
+      id: 'dashboard' as const,
+      label: 'Dashboard',
+      subtitle: 'Tổng quan hoạt động trong tuần',
+      icon: LayoutDashboard,
+    },
+    {
+      id: 'questions' as const,
+      label: 'Bộ Câu Hỏi & Excel',
+      subtitle: 'Quản lý câu hỏi & nhập/xuất Excel',
+      icon: FileSpreadsheet,
+    },
+    {
+      id: 'quiz' as const,
+      label: 'Tạo Quiz Tiết Học',
+      subtitle: 'Cấu hình phòng Quiz kiểu Quizizz',
+      icon: Sparkles,
+    },
+    {
+      id: 'sessions' as const,
+      label: 'Quản Lý Phòng Quiz',
+      subtitle: 'Khóa/mở phòng & xem bảng điểm',
+      icon: ClipboardList,
+    },
+    {
+      id: 'lessons' as const,
+      label: 'Quản Lý Khối & Bài Học',
+      subtitle: 'Danh mục bài học & LessonId',
+      icon: BookOpen,
+    },
+    {
+      id: 'users' as const,
+      label: 'Quản Lý Tài Khoản',
+      subtitle: 'Danh sách tài khoản & phân quyền',
+      icon: Users,
+    },
+  ];
+
+  const activeMeta = sidebarItems.find((i) => i.id === activeTab) || sidebarItems[0];
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 md:py-8 space-y-6">
-      {/* Header Quản trị */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <Link
-          to="/"
-          onClick={playClick}
-          className="inline-flex items-center gap-1.5 text-xs font-title font-bold text-slate-600 hover:text-blue-900 bg-white px-3.5 py-2 rounded-2xl border border-slate-200 shadow-sm"
+    <div
+      className={`min-h-[calc(100vh-4.5rem)] transition-colors duration-200 ${
+        isDark ? 'bg-slate-950 text-slate-100' : 'bg-[#F4F7FB]'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* OVERLAY MOBILE KHI MỞ SIDEBAR */}
+        {isSidebarOpen && (
+          <div
+            onClick={() => setIsSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden"
+          />
+        )}
+
+        {/* CỘT TRÁI: LEFT SIDEBAR / TASKBAR */}
+        <aside
+          className={`fixed lg:sticky top-0 lg:top-24 left-0 z-50 lg:z-10 h-full lg:h-auto w-72 lg:w-64 flex-shrink-0 rounded-none lg:rounded-3xl border-r lg:border p-4 flex flex-col justify-between gap-6 shadow-xl lg:shadow-md transition-transform duration-200 ${
+            isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          } ${
+            isDark
+              ? 'bg-slate-900 border-slate-800 text-slate-100'
+              : 'bg-white border-slate-200 text-slate-800'
+          }`}
         >
-          <ArrowLeft className="w-4 h-4" /> Quay lại Bản đồ
-        </Link>
+          <div className="space-y-5">
+            {/* Brand Sidebar */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`p-2 rounded-xl ${
+                    isDark ? 'bg-blue-900/60 text-blue-300' : 'bg-blue-50 text-blue-900'
+                  }`}
+                >
+                  <ShieldCheck className="w-5 h-5" />
+                </span>
+                <div>
+                  <h2
+                    className={`font-title text-sm font-black leading-tight ${
+                      isDark ? 'text-white' : 'text-blue-950'
+                    }`}
+                  >
+                    Quản Trị Giáo Xứ
+                  </h2>
+                  <p
+                    className={`text-[10px] font-semibold ${
+                      isDark ? 'text-amber-400' : 'text-amber-700'
+                    }`}
+                  >
+                    Ban Giáo Lý & GLV
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSidebarOpen(false)}
+                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        <div className="flex items-center gap-2">
-          <span className="p-2 bg-blue-100 rounded-2xl text-blue-900">
-            <ShieldCheck className="w-5 h-5" />
-          </span>
-          <div>
-            <h1 className="font-title text-xl md:text-2xl font-black text-blue-950 leading-tight">
-              Quản Trị Ngân Hàng Lời Chúa
-            </h1>
-            <p className="text-[11px] text-amber-800 font-semibold">
-              Ban Giáo Lý & Huynh Trưởng Giáo Xứ
-            </p>
+            {/* Menu Items */}
+            <nav className="space-y-1.5">
+              {sidebarItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setActiveTab(item.id);
+                      setIsSidebarOpen(false);
+                    }}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-2xl flex items-center gap-3 text-xs font-title font-extrabold transition ${
+                      isActive
+                        ? isDark
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'bg-blue-900 text-white shadow-sm'
+                        : isDark
+                        ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                        : 'text-slate-600 hover:bg-amber-50 hover:text-blue-950'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-amber-300' : ''}`} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-        </div>
-      </div>
 
+          {/* Footer Sidebar */}
+          <div className="space-y-2 pt-4 border-t border-slate-200/70">
+            <Link
+              to="/journey"
+              onClick={playClick}
+              className={`w-full px-3.5 py-2 rounded-xl border text-xs font-title font-bold flex items-center justify-center gap-2 transition ${
+                isDark
+                  ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                  : 'bg-white border-slate-200 text-slate-600 hover:text-blue-900 hover:bg-slate-50'
+              }`}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại Bản đồ</span>
+            </Link>
+          </div>
+        </aside>
+
+        {/* CỘT PHẢI: MAIN CONTENT AREA */}
+        <div className="flex-1 min-w-0 w-full space-y-6">
+          {/* Top Header của Main Content */}
+          <div
+            className={`flex items-center justify-between gap-4 p-4 rounded-2xl border shadow-sm ${
+              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsSidebarOpen(true)}
+                className={`lg:hidden p-2 rounded-xl border ${
+                  isDark
+                    ? 'bg-slate-800 border-slate-700 text-slate-200'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <h1
+                  className={`font-title text-lg md:text-xl font-black leading-tight ${
+                    isDark ? 'text-white' : 'text-blue-950'
+                  }`}
+                >
+                  {activeMeta.label}
+                </h1>
+                <p
+                  className={`text-xs font-medium ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  {activeMeta.subtitle}
+                </p>
+              </div>
+            </div>
+          </div>
+
+      {activeTab === 'dashboard' ? (
+        <DashboardTab />
+      ) : activeTab === 'quiz' ? (
+        <QuizConfigurator metadata={metadata} />
+      ) : activeTab === 'sessions' ? (
+        <QuizSessionManager />
+      ) : activeTab === 'lessons' ? (
+        <LessonManager metadata={metadata} onMetadataRefresh={loadMeta} />
+      ) : activeTab === 'users' ? (
+        <UserManagerTab />
+      ) : (
+        <>
       {/* KHU VỰC 1: IMPORT & EXPORT EXCEL BẰNG CLOSEDXML */}
       <div className="bg-white rounded-3xl p-6 shadow-xl border-4 border-amber-300 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         <div className="md:col-span-8 space-y-2">
@@ -690,6 +886,8 @@ export function AdminPage() {
           </div>
         )}
       </div>
+        </>
+      )}
 
       {/* MODAL THÊM / SỬA CÂU HỎI */}
       <AnimatePresence>
@@ -907,6 +1105,8 @@ export function AdminPage() {
           </div>
         )}
       </AnimatePresence>
+        </div>
+      </div>
     </div>
   );
 }

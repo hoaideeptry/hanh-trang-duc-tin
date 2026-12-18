@@ -19,6 +19,8 @@ public class AppDbContext : DbContext
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<QuestionOption> QuestionOptions => Set<QuestionOption>();
     public DbSet<ArenaRecord> ArenaRecords => Set<ArenaRecord>();
+    public DbSet<QuizSession> QuizSessions => Set<QuizSession>();
+    public DbSet<QuizParticipantResult> QuizParticipantResults => Set<QuizParticipantResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -165,6 +167,30 @@ public class AppDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.UserId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // 11. QuizSession
+        modelBuilder.Entity<QuizSession>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.RoomCode).IsUnique();
+            entity.Property(e => e.RoomCode).HasMaxLength(12).IsRequired();
+            entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.QuizType).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.ShowAnswerImmediately).HasDefaultValue(true);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        // 12. QuizParticipantResult
+        modelBuilder.Entity<QuizParticipantResult>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.PlayerName).HasMaxLength(100).IsRequired();
+
+            entity.HasOne(r => r.QuizSession)
+                  .WithMany(s => s.Results)
+                  .HasForeignKey(r => r.QuizSessionId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

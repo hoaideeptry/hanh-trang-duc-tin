@@ -137,6 +137,57 @@ public class CreateOrUpdateStageDto
     public string ThemeColor { get; set; } = "#F59E0B";
 }
 
+public class CreateOrUpdateLessonDto
+{
+    public Guid GradeId { get; set; }
+    public int LessonNumber { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string SummaryContent { get; set; } = string.Empty;
+}
+
+public class AdminCreateUserDto
+{
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string SaintName { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public UserRole Role { get; set; } = UserRole.GLV;
+    public TnttBranch? Branch { get; set; } = TnttBranch.ThieuNhi;
+}
+
+public class AdminUserListItemDto
+{
+    public Guid Id { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string SaintName { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public UserRole Role { get; set; }
+    public TnttBranch? Branch { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class AdminDashboardDto
+{
+    public int ActiveStudentsThisWeek { get; set; }
+    public int ActiveGlvThisWeek { get; set; }
+    public int TotalStudents { get; set; }
+    public int TotalGlv { get; set; }
+    public int TotalQuestions { get; set; }
+    public int ActiveQuestions { get; set; }
+    public int TotalQuizSessions { get; set; }
+    public int QuizPlaysThisWeek { get; set; }
+    public int ArenaPlaysThisWeek { get; set; }
+    public List<DashboardActivityDto> RecentActivities { get; set; } = new();
+}
+
+public class DashboardActivityDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public string Type { get; set; } = "quiz"; // "quiz" | "arena"
+    public DateTime Timestamp { get; set; }
+}
+
 public class PagedResultDto<T>
 {
     public List<T> Items { get; set; } = new();

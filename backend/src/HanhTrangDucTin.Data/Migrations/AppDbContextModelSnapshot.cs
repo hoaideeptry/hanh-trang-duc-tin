@@ -255,6 +255,100 @@ namespace HanhTrangDucTin.Data.Migrations
                     b.ToTable("QuestionOptions");
                 });
 
+            modelBuilder.Entity("HanhTrangDucTin.Data.Entities.QuizParticipantResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CorrectCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlayerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("QuizSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuizSessionId");
+
+                    b.ToTable("QuizParticipantResults");
+                });
+
+            modelBuilder.Entity("HanhTrangDucTin.Data.Entities.QuizSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("QuestionIdsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("QuizType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RoomCode")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<bool>("ShowAnswerImmediately")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("ShuffleOptions")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShuffleQuestions")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TimePerQuestionSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomCode")
+                        .IsUnique();
+
+                    b.ToTable("QuizSessions");
+                });
+
             modelBuilder.Entity("HanhTrangDucTin.Data.Entities.Stage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -449,6 +543,17 @@ namespace HanhTrangDucTin.Data.Migrations
                     b.Navigation("Question");
                 });
 
+            modelBuilder.Entity("HanhTrangDucTin.Data.Entities.QuizParticipantResult", b =>
+                {
+                    b.HasOne("HanhTrangDucTin.Data.Entities.QuizSession", "QuizSession")
+                        .WithMany("Results")
+                        .HasForeignKey("QuizSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("QuizSession");
+                });
+
             modelBuilder.Entity("HanhTrangDucTin.Data.Entities.Stage", b =>
                 {
                     b.HasOne("HanhTrangDucTin.Data.Entities.Journey", "Journey")
@@ -514,6 +619,11 @@ namespace HanhTrangDucTin.Data.Migrations
             modelBuilder.Entity("HanhTrangDucTin.Data.Entities.Question", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("HanhTrangDucTin.Data.Entities.QuizSession", b =>
+                {
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("HanhTrangDucTin.Data.Entities.Stage", b =>

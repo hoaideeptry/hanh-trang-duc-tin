@@ -15,6 +15,11 @@ interface AuthContextType {
     fullName: string;
     branch?: TnttBranch;
   }) => Promise<void>;
+  updateProfile: (data: {
+    saintName?: string;
+    fullName: string;
+    branch?: TnttBranch;
+  }) => Promise<void>;
   logout: () => void;
 
   // Chế độ Khách (Guest Mode)
@@ -120,6 +125,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('user_profile');
   };
 
+  const updateProfile = async (data: {
+    saintName?: string;
+    fullName: string;
+    branch?: TnttBranch;
+  }) => {
+    const updatedUser = await authApi.updateProfile(data);
+    setUser(updatedUser);
+    localStorage.setItem('user_profile', JSON.stringify(updatedUser));
+  };
+
   const setGuestName = (name: string) => {
     const finalName = name.trim() || 'Luce Tí Hon';
     setGuestNameState(finalName);
@@ -183,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         login,
         register,
+        updateProfile,
         logout,
         guestName,
         guestBranch,

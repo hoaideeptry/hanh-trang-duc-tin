@@ -429,6 +429,203 @@ public class AdminService : IAdminService
         return true;
     }
 
+    public async Task<MetadataLessonDto> CreateLessonAsync(CreateOrUpdateLessonDto dto)
+    {
+        var gradeExists = await _context.Grades.AnyAsync(g => g.Id == dto.GradeId);
+        if (!gradeExists)
+        {
+            throw new KeyNotFoundException("Không tìm thấy Khối lớp được chọn.");
+        }
+
+        var lesson = new Lesson
+        {
+            Id = Guid.NewGuid(),
+            GradeId = dto.GradeId,
+            LessonNumber = dto.LessonNumber,
+            Title = dto.Title.Trim(),
+            SummaryContent = dto.SummaryContent?.Trim() ?? string.Empty
+        };
+
+        await _context.Lessons.AddAsync(lesson);
+        await _context.SaveChangesAsync();
+
+        return new MetadataLessonDto
+        {
+            Id = lesson.Id,
+            LessonNumber = lesson.LessonNumber,
+            Title = lesson.Title
+        };
+    }
+
+    public async Task<bool> UpdateLessonAsync(Guid id, CreateOrUpdateLessonDto dto)
+    {
+        var lesson = await _context.Lessons.FindAsync(id);
+        if (lesson == null) return false;
+
+        lesson.GradeId = dto.GradeId;
+        lesson.LessonNumber = dto.LessonNumber;
+        lesson.Title = dto.Title.Trim();
+        lesson.SummaryContent = dto.SummaryContent?.Trim() ?? string.Empty;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteLessonAsync(Guid id)
+    {
+        var lesson = await _context.Lessons.FindAsync(id);
+        if (lesson == null) return false;
+
+        _context.Lessons.Remove(lesson);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public byte[] GenerateLessonExcelTemplate()
+    {
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add("DanhSachBaiHoc");
+
+        var headers = new[]
+        {
+            "STT", "Mã Bài", "Phần / Chuyên Mục", "Tên Bài / Nội Dung", "Trang Mục Lục", "Ghi Chú"
+        };
+
+        for (int i = 0; i < headers.Length; i++)
+        {
+            var cell = ws.Cell(1, i + 1);
+            cell.Value = headers[i];
+            cell.Style.Font.Bold = true;
+            cell.Style.Font.FontColor = XLColor.White;
+            cell.Style.Fill.BackgroundColor = XLColor.FromArgb(30, 58, 138);
+            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        }
+
+        ws.Cell(2, 1).Value = 0;
+        ws.Cell(2, 2).Value = "Mở đầu";
+        ws.Cell(2, 3).Value = "Bài mở đầu";
+        ws.Cell(2, 4).Value = "Em lớn khôn";
+        ws.Cell(2, 5).Value = "7";
+        ws.Cell(2, 6).Value = "Lời Chúa: 2 Pr 3,18";
+
+        ws.Cell(3, 1).Value = 1;
+        ws.Cell(3, 2).Value = "Bài 01";
+        ws.Cell(3, 3).Value = "Phần thứ nhất: Tuyên xưng đức tin";
+        ws.Cell(3, 4).Value = "Thiên Chúa sáng tạo và quan phòng";
+        ws.Cell(3, 5).Value = "10";
+        ws.Cell(3, 6).Value = "2 Mcb 7,23a";
+
+        ws.Columns().AdjustToContents();
+
+        using var ms = new MemoryStream();
+        workbook.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    public async Task<ExcelImportResultDto> ImportLessonsFromExcelAsync(Guid gradeId, IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            throw new ArgumentException("Vui lòng chọn một file Excel (.xlsx) hợp lệ.");
+        }
+
+        var gradeExists = await _context.Grades.AnyAsync(g => g.Id == gradeId);
+        if (!gradeExists)
+        {
+            throw new KeyNotFoundException("Không tìm thấy Khối lớp được chọn.");
+        }
+
+        var result = new ExcelImportResultDto();
+        var existingLessons = await _context.Lessons
+            .Where(l => l.GradeId == gradeId)
+            .ToListAsync();
+        var existingByNum = existingLessons
+            .GroupBy(l => l.LessonNumber)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        using var stream = file.OpenReadStream();
+        using var workbook = new XLWorkbook(stream);
+        var worksheet = workbook.Worksheet(1);
+        var usedRange = worksheet.RangeUsed();
+        if (usedRange == null)
+        {
+            return result;
+        }
+
+        var rows = usedRange.RowsUsed().Skip(1); // Bỏ qua header
+        int rowIndex = 1;
+
+        foreach (var row in rows)
+        {
+            rowIndex++;
+            result.TotalRows++;
+
+            try
+            {
+                var sttStr = row.Cell(1).Value.ToString()?.Trim() ?? "";
+                if (!int.TryParse(sttStr, out var lessonNumber))
+                {
+                    result.FailedCount++;
+                    result.Errors.Add($"Dòng {rowIndex}: Cột 'STT' phải là số nguyên (hiện tại: '{sttStr}').");
+                    continue;
+                }
+
+                var maBai = row.Cell(2).Value.ToString()?.Trim() ?? "";
+                var phan = row.Cell(3).Value.ToString()?.Trim() ?? "";
+                var tenBai = row.Cell(4).Value.ToString()?.Trim() ?? "";
+                var trang = row.Cell(5).Value.ToString()?.Trim() ?? "";
+                var ghiChu = row.Cell(6).Value.ToString()?.Trim() ?? "";
+
+                if (string.IsNullOrWhiteSpace(tenBai))
+                {
+                    result.FailedCount++;
+                    result.Errors.Add($"Dòng {rowIndex}: Cột 'Tên Bài / Nội Dung' không được để trống.");
+                    continue;
+                }
+
+                var fullTitle = string.IsNullOrWhiteSpace(maBai) ? tenBai : $"{maBai}: {tenBai}";
+                var summaryParts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(phan)) summaryParts.Add(phan);
+                if (!string.IsNullOrWhiteSpace(trang)) summaryParts.Add($"Trang {trang}");
+                if (!string.IsNullOrWhiteSpace(ghiChu)) summaryParts.Add(ghiChu);
+                var summary = string.Join(" • ", summaryParts);
+
+                if (existingByNum.TryGetValue(lessonNumber, out var existing))
+                {
+                    existing.Title = fullTitle;
+                    existing.SummaryContent = summary;
+                }
+                else
+                {
+                    var newLesson = new Lesson
+                    {
+                        Id = Guid.NewGuid(),
+                        GradeId = gradeId,
+                        LessonNumber = lessonNumber,
+                        Title = fullTitle,
+                        SummaryContent = summary
+                    };
+                    await _context.Lessons.AddAsync(newLesson);
+                    existingByNum[lessonNumber] = newLesson;
+                }
+
+                result.SuccessCount++;
+            }
+            catch (Exception ex)
+            {
+                result.FailedCount++;
+                result.Errors.Add($"Dòng {rowIndex}: Lỗi xử lý ({ex.Message}).");
+            }
+        }
+
+        if (result.SuccessCount > 0)
+        {
+            await _context.SaveChangesAsync();
+        }
+
+        return result;
+    }
+
     public byte[] GenerateQuestionExcelTemplate()
     {
         using var workbook = new XLWorkbook();
@@ -492,6 +689,52 @@ public class AdminService : IAdminService
         ws.Cell(3, 15).Value = "Kiên nhẫn làm việc lành nhỏ bé mỗi ngày.";
 
         ws.Columns().AdjustToContents();
+
+        // 3. Tạo Sheet 2: DanhMuc_ThamChieu (StageId & LessonId để copy khi import)
+        var refWs = workbook.Worksheets.Add("DanhMuc_ThamChieu");
+        refWs.Cell(1, 1).Value = "Loại";
+        refWs.Cell(1, 2).Value = "Khối / Hành trình";
+        refWs.Cell(1, 3).Value = "STT / Số bài";
+        refWs.Cell(1, 4).Value = "Tên Bài / Chặng";
+        refWs.Cell(1, 5).Value = "ID (Copy vào StageId hoặc LessonId)";
+
+        for (int c = 1; c <= 5; c++)
+        {
+            var cell = refWs.Cell(1, c);
+            cell.Style.Font.Bold = true;
+            cell.Style.Font.FontColor = XLColor.White;
+            cell.Style.Fill.BackgroundColor = XLColor.FromArgb(180, 83, 9);
+        }
+
+        int refRow = 2;
+        var stagesList = _context.Stages.Include(s => s.Journey).OrderBy(s => s.OrderIndex).ToList();
+        foreach (var st in stagesList)
+        {
+            refWs.Cell(refRow, 1).Value = "Chặng (StageId)";
+            refWs.Cell(refRow, 2).Value = st.Journey?.Title ?? "";
+            refWs.Cell(refRow, 3).Value = st.OrderIndex;
+            refWs.Cell(refRow, 4).Value = st.Title;
+            refWs.Cell(refRow, 5).Value = st.Id.ToString();
+            refRow++;
+        }
+
+        var lessonsList = _context.Lessons
+            .Include(l => l.Grade)
+            .OrderBy(l => l.Grade.OrderIndex)
+            .ThenBy(l => l.LessonNumber)
+            .ToList();
+
+        foreach (var ls in lessonsList)
+        {
+            refWs.Cell(refRow, 1).Value = "Bài học (LessonId)";
+            refWs.Cell(refRow, 2).Value = ls.Grade?.Name ?? "";
+            refWs.Cell(refRow, 3).Value = ls.LessonNumber;
+            refWs.Cell(refRow, 4).Value = ls.Title;
+            refWs.Cell(refRow, 5).Value = ls.Id.ToString();
+            refRow++;
+        }
+
+        refWs.Columns().AdjustToContents();
 
         using var ms = new MemoryStream();
         workbook.SaveAs(ms);
