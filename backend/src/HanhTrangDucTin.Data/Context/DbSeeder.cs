@@ -39,20 +39,14 @@ public static class DbSeeder
 
         await context.Users.AddRangeAsync(adminUser, glvUser);
 
-        // 3. Tạo các Khối Giáo lý Giáo phận Xuân Lộc
+        // 3. Tạo 5 Khối Giáo lý chuẩn Giáo phận Xuân Lộc
         var grades = new List<Grade>
         {
-            new() { Id = Guid.NewGuid(), Name = "Khai Tâm (Đồng Cỏ Non)", OrderIndex = 1 },
-            new() { Id = Guid.NewGuid(), Name = "Xưng Tội 1", OrderIndex = 2 },
-            new() { Id = Guid.NewGuid(), Name = "Xưng Tội 2", OrderIndex = 3 },
-            new() { Id = Guid.NewGuid(), Name = "Xưng Tội 3", OrderIndex = 4 },
-            new() { Id = Guid.NewGuid(), Name = "Thêm Sức 1", OrderIndex = 5 },
-            new() { Id = Guid.NewGuid(), Name = "Thêm Sức 2", OrderIndex = 6 },
-            new() { Id = Guid.NewGuid(), Name = "Thêm Sức 3", OrderIndex = 7 },
-            new() { Id = Guid.NewGuid(), Name = "Sống Đạo 1", OrderIndex = 8 },
-            new() { Id = Guid.NewGuid(), Name = "Sống Đạo 2", OrderIndex = 9 },
-            new() { Id = Guid.NewGuid(), Name = "Sống Đạo 3", OrderIndex = 10 },
-            new() { Id = Guid.NewGuid(), Name = "Vào Đời", OrderIndex = 11 }
+            new() { Id = Guid.NewGuid(), Name = "Khối Khai Tâm", OrderIndex = 1 },
+            new() { Id = Guid.NewGuid(), Name = "Khối Xưng Tội", OrderIndex = 2 },
+            new() { Id = Guid.NewGuid(), Name = "Khối Thêm Sức", OrderIndex = 3 },
+            new() { Id = Guid.NewGuid(), Name = "Khối Sống Đạo", OrderIndex = 4 },
+            new() { Id = Guid.NewGuid(), Name = "Khối Vào Đời", OrderIndex = 5 }
         };
         await context.Grades.AddRangeAsync(grades);
 
@@ -474,9 +468,9 @@ public static class DbSeeder
 
         var grades = await context.Grades.OrderBy(g => g.OrderIndex).ToListAsync();
         var khaiTam = grades.FirstOrDefault(g => g.Name.Contains("Khai Tâm"));
-        var xungToi1 = grades.FirstOrDefault(g => g.Name.Contains("Xưng Tội 1"));
-        var themSuc1 = grades.FirstOrDefault(g => g.Name.Contains("Thêm Sức 1"));
-        var songDao1 = grades.FirstOrDefault(g => g.Name.Contains("Sống Đạo 1"));
+        var xungToi1 = grades.FirstOrDefault(g => g.Name.Contains("Xưng Tội"));
+        var themSuc1 = grades.FirstOrDefault(g => g.Name.Contains("Thêm Sức"));
+        var songDao1 = grades.FirstOrDefault(g => g.Name.Contains("Sống Đạo"));
 
         var lessons = new List<Lesson>();
         var catechismQuestions = new List<Question>();
@@ -637,8 +631,7 @@ public static class DbSeeder
     private static async Task EnsureXungToi38LessonsAsync(AppDbContext context)
     {
         var xungToi1 = await context.Grades
-            .FirstOrDefaultAsync(g => g.Name.Contains("Xưng Tội 1"))
-            ?? await context.Grades.FirstOrDefaultAsync(g => g.Name.Contains("Xưng Tội"));
+            .FirstOrDefaultAsync(g => g.Name.Contains("Xưng Tội"));
 
         if (xungToi1 == null) return;
 

@@ -271,7 +271,7 @@ export function HomePage() {
               Chuẩn Giáo Trình Xuân Lộc
             </h4>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Nội dung bám sát 4 Khối Giáo Lý (Xưng Tội, Thêm Sức, Sống Đạo, Vào Đời) và các dụ ngôn Tin Mừng.
+              Nội dung bám sát 5 Khối Giáo Lý (Khai Tâm, Xưng Tội, Thêm Sức, Sống Đạo, Vào Đời) và các dụ ngôn Tin Mừng.
             </p>
           </div>
 
